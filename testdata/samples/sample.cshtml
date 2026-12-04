@@ -1,0 +1,24 @@
+@page
+@model UsersModel
+@{
+    var count = 0;
+}
+<ul>
+@foreach (var row in Model.Rows)
+{
+    if (row.Active && count < Model.Limit)
+    {
+        count += 1;
+        <li>@row.Name</li>
+    }
+    else
+    {
+        continue;
+    }
+}
+</ul>
+@code {
+    int LoadUsers(Db db, int limit) {
+        return db.Count(limit);
+    }
+}

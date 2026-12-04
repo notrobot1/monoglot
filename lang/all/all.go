@@ -1,0 +1,41 @@
+// Package all registers every language front-end. Import it for its side
+// effects, or import only the lang/<name> packages you need to keep the
+// binary small and the build fast.
+package all
+
+import (
+	_ "github.com/notrobot1/monoglot/lang/apex"
+	_ "github.com/notrobot1/monoglot/lang/bash"
+	_ "github.com/notrobot1/monoglot/lang/blade"
+	_ "github.com/notrobot1/monoglot/lang/cobol"
+	_ "github.com/notrobot1/monoglot/lang/commonlisp"
+	_ "github.com/notrobot1/monoglot/lang/csharp"
+	_ "github.com/notrobot1/monoglot/lang/dart"
+	_ "github.com/notrobot1/monoglot/lang/dm"
+	_ "github.com/notrobot1/monoglot/lang/elixir"
+	_ "github.com/notrobot1/monoglot/lang/erlang"
+	_ "github.com/notrobot1/monoglot/lang/fortran"
+	_ "github.com/notrobot1/monoglot/lang/golang"
+	_ "github.com/notrobot1/monoglot/lang/jsonconfig"
+	_ "github.com/notrobot1/monoglot/lang/julia"
+	_ "github.com/notrobot1/monoglot/lang/markdown"
+	_ "github.com/notrobot1/monoglot/lang/objc"
+	_ "github.com/notrobot1/monoglot/lang/ocaml"
+	_ "github.com/notrobot1/monoglot/lang/pascal"
+	_ "github.com/notrobot1/monoglot/lang/pascalforms"
+	_ "github.com/notrobot1/monoglot/lang/php"
+	_ "github.com/notrobot1/monoglot/lang/powershell"
+	_ "github.com/notrobot1/monoglot/lang/python"
+	_ "github.com/notrobot1/monoglot/lang/r"
+	_ "github.com/notrobot1/monoglot/lang/razor"
+	_ "github.com/notrobot1/monoglot/lang/robot"
+	_ "github.com/notrobot1/monoglot/lang/rust"
+	_ "github.com/notrobot1/monoglot/lang/sln"
+	_ "github.com/notrobot1/monoglot/lang/solidity"
+	_ "github.com/notrobot1/monoglot/lang/sql"
+	_ "github.com/notrobot1/monoglot/lang/terraform"
+	_ "github.com/notrobot1/monoglot/lang/vbnet"
+	_ "github.com/notrobot1/monoglot/lang/verilog"
+	_ "github.com/notrobot1/monoglot/lang/yamlconfig"
+	_ "github.com/notrobot1/monoglot/lang/zig"
+)
