@@ -1,6 +1,7 @@
 package monoglot_test
 
 import (
+	"errors"
 	"flag"
 	"os"
 	"path/filepath"
@@ -90,7 +91,7 @@ func funBlock(out string) string {
 func TestSameAcrossLanguages(t *testing.T) {
 	for _, f := range []string{
 		"sample.go", "sample.py", "sample.cs", "sample.dart", "sample.jl", "sample.R",
-		"sample.php", "sample.ps1", "sample.cls", "sample.vb",
+		"sample.php", "sample.ps1", "sample.cls", "sample.vb", "sample.cpp",
 	} {
 		out, err := monoglot.ConvertFile(filepath.Join("testdata", "samples", f))
 		if err != nil {
@@ -130,10 +131,14 @@ func TestDetect(t *testing.T) {
 		"a.go": "go", "view.blade.php": "blade", "index.php": "php", "x.cshtml": "razor",
 		"Form1.dfm": "pascalforms", "App.sln": "sln", "main.tf": "terraform", "a.yml": "yaml",
 		"lib.f90": "fortran", "PROG.CBL": "cobol", "s.ps1": "powershell", "a.unknown": "",
+		"FatLiteAccess.c": "c", "Fat.h": "c", "x.cpp": "cpp", "x.hpp": "cpp", "y.m": "objc",
 	} {
 		if got := monoglot.Detect(name); got != want {
 			t.Errorf("Detect(%q) = %q, want %q", name, got, want)
 		}
+	}
+	if _, err := monoglot.Convert("a.unknown", nil); !errors.Is(err, monoglot.ErrUnknownLanguage) {
+		t.Errorf("want ErrUnknownLanguage, got %v", err)
 	}
 	if got, _ := monoglot.Convert("script", []byte("#!/usr/bin/env python3\nx = f(1)\n")); !strings.Contains(got, "VAR_INIT VAR_NAME = CALL CALL_NAME(NUM)") {
 		t.Errorf("shebang detection failed: %q", got)

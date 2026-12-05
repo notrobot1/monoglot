@@ -20,12 +20,17 @@
 package monoglot
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
 	"github.com/notrobot1/monoglot/core"
 	_ "github.com/notrobot1/monoglot/lang/all" // register every language
 )
+
+// ErrUnknownLanguage is returned (wrapped) when the language of a file
+// cannot be detected. Use errors.Is to skip such files when walking a tree.
+var ErrUnknownLanguage = errors.New("monoglot: cannot detect language")
 
 // Options and the functional options are re-exported from core.
 type (
@@ -80,7 +85,7 @@ func ConvertLang(lang string, src []byte, opts ...Option) (string, error) {
 func Parse(filename string, src []byte) (*Module, error) {
 	l, ok := core.Detect(filename, src)
 	if !ok {
-		return nil, fmt.Errorf("monoglot: cannot detect language of %q", filename)
+		return nil, fmt.Errorf("%w of %q", ErrUnknownLanguage, filename)
 	}
 	return core.ParseAs(l.Name, src)
 }

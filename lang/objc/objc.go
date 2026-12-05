@@ -21,7 +21,7 @@ func init() {
 	core.Register(core.Language{
 		Name:       "objc",
 		Aliases:    []string{"objective-c", "objectivec"},
-		Extensions: []string{".m", ".mm", ".h"},
+		Extensions: []string{".m", ".mm"},
 		Filenames:  nil,
 		Shebangs:   nil,
 		Parser:     Spec,

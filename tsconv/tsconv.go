@@ -1336,6 +1336,9 @@ func (c *Conv) declarators(n *Node) []*Node {
 	var out []*Node
 	for _, ch := range c.Kids(n) {
 		k := ch.Kind()
+		if strings.Contains(k, "type") || strings.Contains(k, "qualifier") || strings.Contains(k, "storage_class") {
+			continue
+		}
 		switch {
 		case KindIs(k, "~declarator", "var_spec", "const_spec", "~_spec", "initialized_variable_definition", "variable_declaration_fragment", "init_declarator", "static_final_declaration", "initialized_identifier", "variable_binding", "property_signature", "let_binding", "value_binding"):
 			out = append(out, ch)

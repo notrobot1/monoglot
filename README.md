@@ -1,6 +1,6 @@
 # monoglot
 
-**monoglot** — Go-библиотека, которая переводит исходный код с 34 языков в один
+**monoglot** — Go-библиотека, которая переводит исходный код с 36 языков в один
 и тот же псевдокод. Код разбирается в настоящее синтаксическое дерево
 (tree-sitter или собственный парсер), сводится к маленькому общему IR и
 печатается одинаковыми ключевыми словами для всех языков.
@@ -77,6 +77,28 @@ func main() {
 	// END
 }
 ```
+
+Обход датасета с пропуском файлов неизвестных языков:
+
+```go
+filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	if err != nil || d.IsDir() {
+		return err
+	}
+	out, err := monoglot.ConvertFile(path)
+	if errors.Is(err, monoglot.ErrUnknownLanguage) {
+		return nil // .txt, .png, Makefile ... — пропускаем
+	}
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path+".pseudo", []byte(out), 0o644)
+})
+```
+
+Определить язык заранее можно через `monoglot.Detect(path)`: для неизвестного файла она вернёт `""`.
+Файлы `.h` по умолчанию считаются C, но если в них есть `template <`, `namespace`,
+`class X {` или `public:`, они уходят в C++.
 
 Другие функции:
 
@@ -156,6 +178,8 @@ monoglot -list                         # список языков
 
 | Язык | Пакет | Расширения | Разбор |
 |---|---|---|---|
+| C | `lang/c` | .c .h .inc | tree-sitter-c (макросы EDK2/Win32 вроде `IN`, `OUT`, `EFIAPI` убираются перед разбором) |
+| C++ | `lang/cpp` | .cpp .cc .cxx .hpp .hh .ino .cu (+ `.h` с кодом C++) | tree-sitter-cpp |
 | Go | `lang/golang` | .go | tree-sitter-go |
 | Python | `lang/python` | .py .pyw .pyi | tree-sitter-python |
 | Rust | `lang/rust` | .rs | tree-sitter-rust |
@@ -163,7 +187,7 @@ monoglot -list                         # список языков
 | Razor / Blazor | `lang/razor` | .cshtml .razor | понижение в C# + tree-sitter-c-sharp |
 | VB.NET | `lang/vbnet` | .vb .vbs .bas | собственный парсер |
 | Apex (Salesforce) | `lang/apex` | .cls .trigger .apex | tree-sitter-sfapex |
-| Objective-C | `lang/objc` | .m .mm .h | tree-sitter-objc |
+| Objective-C | `lang/objc` | .m .mm | tree-sitter-objc |
 | Dart | `lang/dart` | .dart | tree-sitter-dart |
 | Julia | `lang/julia` | .jl | tree-sitter-julia |
 | R | `lang/r` | .r .R | tree-sitter-r |

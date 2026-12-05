@@ -34,6 +34,10 @@ type Language struct {
 	// Shebangs are interpreter names recognised in a "#!" first line.
 	Shebangs []string
 	Parser   Parser
+	// Refine may redirect a detected file to another language after looking
+	// at its content (a C++ header with a .h extension). It returns the name
+	// of the language to use, or "" to keep this one. Optional.
+	Refine func(filename string, src []byte) string
 }
 
 var (
@@ -101,6 +105,13 @@ func Detect(filename string, src []byte) (*Language, bool) {
 		}
 	}
 	if best != nil {
+		if best.Refine != nil && src != nil {
+			if alt := best.Refine(filename, src); alt != "" {
+				if l, ok := langs[alias[strings.ToLower(alt)]]; ok {
+					return l, true
+				}
+			}
+		}
 		return best, true
 	}
 	if bytes.HasPrefix(src, []byte("#!")) {
