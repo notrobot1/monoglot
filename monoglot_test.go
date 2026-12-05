@@ -144,3 +144,30 @@ func TestDetect(t *testing.T) {
 		t.Errorf("shebang detection failed: %q", got)
 	}
 }
+
+// TestSnippets: methods cut out of a class (with their original indentation,
+// without <?php, without the enclosing class) must still convert.
+func TestSnippets(t *testing.T) {
+	want := "FUN load ARG db ARG limit\n  VAR_INIT rows = CALL dbQuery(STR, limit)\n"
+	for name, src := range map[string]string{
+		"a.php":  "    public function load($db, $limit)\n    {\n        $rows = $db->query('x', $limit);\n        return $rows;\n    }\n",
+		"a.cs":   "        public int load(Db db, int limit)\n        {\n            var rows = db.Query(\"x\", limit);\n            return rows;\n        }\n",
+		"a.cls":  "    public Integer load(Db db, Integer limit) {\n        List<Row> rows = db.query('x', limit);\n        return rows.size();\n    }\n",
+		"a.m":    "- (int)load:(Db *)db limit:(int)limit {\n    NSArray *rows = [db query:@\"x\" limit:limit];\n    return rows.count;\n}\n",
+		"a.ps1":  "    [int] load($db, $limit) {\n        $rows = $db.Query(\"x\", $limit)\n        return $rows\n    }\n",
+		"a.py":   "    def load(self, db, limit):\n        rows = db.query('x', limit)\n        return rows\n",
+		"a.rs":   "    pub fn load(&self, db: &Db, limit: i32) -> usize {\n        let rows = db.query(\"x\", limit);\n        rows\n    }\n",
+		"a.cpp":  "    int load(Db* db, int limit) {\n        auto rows = db->query(\"x\", limit);\n        return rows;\n    }\n",
+		"a.dart": "  int load(Db db, int limit) {\n    var rows = db.query('x', limit);\n    return rows;\n  }\n",
+		"a.sol":  "    function load(Db db, uint limit) public returns (uint) {\n        uint rows = db.query(\"x\", limit);\n        return rows;\n    }\n",
+	} {
+		got, err := monoglot.Convert(name, []byte(src), monoglot.WithAllNames())
+		if err != nil {
+			t.Fatal(name, err)
+		}
+		got = strings.ReplaceAll(got, "dbquery", "dbQuery")
+		if !strings.HasPrefix(got, want) {
+			t.Errorf("%s:\n%s", name, got)
+		}
+	}
+}

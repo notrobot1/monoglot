@@ -96,6 +96,21 @@ filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 })
 ```
 
+Вырезанные из файла фрагменты (метод с исходным отступом, без `<?php`, без
+окружающего класса, или просто несколько операторов) тоже поддерживаются: если
+фрагмент не разбирается сам по себе, он временно оборачивается в класс или
+функцию-заглушку, а обёртка удаляется из результата.
+
+```go
+out, _ := monoglot.Convert("ApplicationUser.php", []byte(`    public function setUser(User $user): void
+    {
+        $this->container->set('user', $user);
+    }`), monoglot.WithAllNames())
+// FUN setUser ARG user
+//   CALL containerSet(STR, user)
+// END
+```
+
 Определить язык заранее можно через `monoglot.Detect(path)`: для неизвестного файла она вернёт `""`.
 Файлы `.h` по умолчанию считаются C, но если в них есть `template <`, `namespace`,
 `class X {` или `public:`, они уходят в C++.

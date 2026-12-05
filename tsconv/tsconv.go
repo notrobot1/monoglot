@@ -49,6 +49,11 @@ type Spec struct {
 	Dynamic bool
 	// Post may rewrite the converted module. Optional.
 	Post func(m *core.Module)
+	// Wrappers are tried, in order, when the source does not parse cleanly
+	// (a method or a few statements cut out of a file). Each is a prefix and
+	// suffix put around the source; the wrapper class SnippetClass and
+	// wrapper function SnippetFunc are removed from the result again.
+	Wrappers []Wrapper
 
 	once sync.Once
 	lang *ts.Language
@@ -74,9 +79,42 @@ func (s *Spec) init() {
 	})
 }
 
+// Wrapper is a prefix / suffix pair used to make a code snippet parseable.
+type Wrapper struct{ Prefix, Suffix string }
+
+// Names of the synthetic wrappers; they never appear in the output.
+const (
+	SnippetClass = "__MonoglotSnippet"
+	SnippetFunc  = "__MonoglotBody"
+)
+
+// ClassWrappers returns the usual wrappers for brace languages: the snippet
+// as class members, then as statements of a method.
+func ClassWrappers(classKw, method string) []Wrapper {
+	return []Wrapper{
+		{Prefix: classKw + " " + SnippetClass + " {\n", Suffix: "\n}\n"},
+		{Prefix: classKw + " " + SnippetClass + " {\n" + method + " {\n", Suffix: "\n}\n}\n"},
+	}
+}
+
+func errorCount(n *Node) int {
+	if !n.HasError() {
+		return 0
+	}
+	c := 0
+	if n.IsError() || n.IsMissing() {
+		c++
+	}
+	for i := uint(0); i < n.ChildCount(); i++ {
+		c += errorCount(n.Child(i))
+	}
+	return c
+}
+
 // Parse implements core.Parser.
 func (s *Spec) Parse(src []byte) (m *core.Module, err error) {
 	s.init()
+	orig := src
 	if s.Prepare != nil {
 		src = s.Prepare(src)
 	}
@@ -89,6 +127,27 @@ func (s *Spec) Parse(src []byte) (m *core.Module, err error) {
 	if tree == nil {
 		return nil, fmt.Errorf("%s: parse failed", s.Name)
 	}
+	wrapped := false
+	if errs := errorCount(tree.RootNode()); errs > 0 && len(s.Wrappers) > 0 {
+		for _, w := range s.Wrappers {
+			alt := append(append([]byte(w.Prefix), orig...), w.Suffix...)
+			if s.Prepare != nil {
+				alt = s.Prepare(alt)
+			}
+			t2 := p.Parse(alt, nil)
+			if t2 == nil {
+				continue
+			}
+			// accept a wrapper only when it makes the snippet parse cleanly:
+			// a whole file with a few broken macros must stay as it is
+			if errorCount(t2.RootNode()) == 0 {
+				tree.Close()
+				tree, src, wrapped = t2, alt, true
+				break
+			}
+			t2.Close()
+		}
+	}
 	defer tree.Close()
 	defer func() {
 		if r := recover(); r != nil {
@@ -98,6 +157,9 @@ func (s *Spec) Parse(src []byte) (m *core.Module, err error) {
 	c := &Conv{Spec: s, Src: src}
 	root := tree.RootNode()
 	m = &core.Module{Language: s.Name, Body: c.Body(root)}
+	if wrapped {
+		m.Body = Unwrap(m.Body)
+	}
 	m.Body = core.SimplifySwitch(core.LowerIteration(m.Body))
 	if s.Dynamic {
 		core.PromoteAssignments(m.Body)
@@ -106,6 +168,32 @@ func (s *Spec) Parse(src []byte) (m *core.Module, err error) {
 		s.Post(m)
 	}
 	return m, nil
+}
+
+// Unwrap removes the synthetic snippet class / function, keeping their body.
+func Unwrap(body []core.Stmt) []core.Stmt {
+	var out []core.Stmt
+	for _, st := range body {
+		switch x := st.(type) {
+		case *core.Class:
+			if x.Name == SnippetClass {
+				out = append(out, Unwrap(x.Body)...)
+				continue
+			}
+		case *core.Func:
+			if x.Name == SnippetFunc {
+				out = append(out, x.Body...)
+				continue
+			}
+		case *core.Block:
+			if x.Name == SnippetClass {
+				out = append(out, Unwrap(x.Body)...)
+				continue
+			}
+		}
+		out = append(out, st)
+	}
+	return out
 }
 
 // Tree returns the S-expression of the syntax tree (debugging aid).
@@ -478,7 +566,7 @@ func isVarDeclKind(k string) bool {
 		"local_variable_declaration", "variable_declaration_statement", "const_item", "static_item",
 		"field_declaration", "property_declaration", "variable_definition", "variable_statement",
 		"local_variable_declaration_statement", "state_variable_declaration", "constant_declaration",
-		"global_statement", "event_field_declaration", "initialized_variable_definition", "let_statement",
+		"event_field_declaration", "initialized_variable_definition", "let_statement",
 		"var_statement", "const_statement", "local_statement", "val_definition", "var_definition",
 		"declaration", "field_definition", "variable_declarator_list") {
 		return true
@@ -551,7 +639,7 @@ func (c *Conv) GenericStmt(n *Node) []core.Stmt {
 		return c.BodyOf(c.Kids(n))
 	case isBlockKind(k):
 		return c.BodyOf(c.Kids(n))
-	case k == "statement" || k == "simple_statement" || k == "_statement":
+	case k == "statement" || k == "simple_statement" || k == "_statement" || k == "global_statement":
 		return c.BodyOf(c.Kids(n))
 	case k == "expression_statement" || k == "expr_stmt" || k == "expression_stmt" || k == "pipeline":
 		var out []core.Stmt
@@ -1336,7 +1424,7 @@ func (c *Conv) declarators(n *Node) []*Node {
 	var out []*Node
 	for _, ch := range c.Kids(n) {
 		k := ch.Kind()
-		if strings.Contains(k, "type") || strings.Contains(k, "qualifier") || strings.Contains(k, "storage_class") {
+		if strings.Contains(k, "type") || strings.Contains(k, "qualifier") || strings.Contains(k, "storage_class") || strings.HasSuffix(k, "_specifier") {
 			continue
 		}
 		switch {

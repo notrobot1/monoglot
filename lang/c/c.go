@@ -15,6 +15,7 @@ import (
 var Spec = &tsconv.Spec{
 	Name:     "c",
 	Language: grammar.Language,
+	Wrappers: []tsconv.Wrapper{{Prefix: "void " + tsconv.SnippetFunc + "(void) {\n", Suffix: "\n}\n"}},
 	Hooks:    tsconv.Hooks{Stmt: stmt, Expr: expr},
 	Prepare:  Prepare,
 }

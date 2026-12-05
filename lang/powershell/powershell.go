@@ -14,6 +14,7 @@ import (
 var Spec = &tsconv.Spec{
 	Name:     "powershell",
 	Language: grammar.Language,
+	Wrappers: []tsconv.Wrapper{{Prefix: "class " + tsconv.SnippetClass + " {\n", Suffix: "\n}\n"}},
 	Hooks:    tsconv.Hooks{Stmt: stmt, Expr: expr},
 	Dynamic:  true,
 }

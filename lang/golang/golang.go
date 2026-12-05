@@ -12,6 +12,7 @@ import (
 var Spec = &tsconv.Spec{
 	Name:     "go",
 	Language: tsgo.Language,
+	Wrappers: []tsconv.Wrapper{{Prefix: "package p\n", Suffix: ""}, {Prefix: "package p\nfunc " + tsconv.SnippetFunc + "() {\n", Suffix: "\n}\n"}},
 	Hooks:    tsconv.Hooks{Stmt: stmt, Expr: expr},
 }
 

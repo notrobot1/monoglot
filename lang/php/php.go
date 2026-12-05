@@ -14,8 +14,10 @@ import (
 var Spec = &tsconv.Spec{
 	Name:     "php",
 	Language: grammar.LanguagePHP,
+	Wrappers: phpWrappers,
 	Hooks:    tsconv.Hooks{Stmt: stmt, Expr: expr},
 	Dynamic:  true,
+	Prepare:  prepare,
 }
 
 func init() {
@@ -194,4 +196,18 @@ func FragmentExpr(code string) core.Expr {
 		}
 	}
 	return &core.Opaque{}
+}
+
+var phpWrappers = []tsconv.Wrapper{
+	{Prefix: "class " + tsconv.SnippetClass + " {\n", Suffix: "\n}\n"},
+	{Prefix: "function " + tsconv.SnippetFunc + "() {\n", Suffix: "\n}\n"},
+}
+
+// prepare adds the opening tag to code cut out of a file without one.
+func prepare(src []byte) []byte {
+	t := strings.TrimSpace(string(src))
+	if strings.Contains(t, "<?php") || strings.Contains(t, "<?=") || strings.HasPrefix(t, "<") {
+		return src
+	}
+	return append([]byte("<?php\n"), src...)
 }

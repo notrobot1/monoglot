@@ -12,6 +12,7 @@ import (
 var Spec = &tsconv.Spec{
 	Name:     "apex",
 	Language: grammar.Language,
+	Wrappers: tsconv.ClassWrappers("class", "void "+tsconv.SnippetFunc+"()"),
 	Hooks:    tsconv.Hooks{Stmt: stmt, Expr: expr},
 }
 

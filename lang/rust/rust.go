@@ -14,6 +14,7 @@ import (
 var Spec = &tsconv.Spec{
 	Name:     "rust",
 	Language: grammar.Language,
+	Wrappers: []tsconv.Wrapper{{Prefix: "impl " + tsconv.SnippetClass + " {\n", Suffix: "\n}\n"}, {Prefix: "fn " + tsconv.SnippetFunc + "() {\n", Suffix: "\n}\n"}},
 	Hooks:    tsconv.Hooks{Stmt: stmt, Expr: expr},
 }
 

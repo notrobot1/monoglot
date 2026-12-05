@@ -12,6 +12,7 @@ import (
 var Spec = &tsconv.Spec{
 	Name:     "solidity",
 	Language: grammar.Language,
+	Wrappers: tsconv.ClassWrappers("contract", "function "+tsconv.SnippetFunc+"() public"),
 	Hooks:    tsconv.Hooks{Stmt: stmt, Expr: expr},
 }
 

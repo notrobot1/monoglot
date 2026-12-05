@@ -113,8 +113,64 @@ func Expr(c *tsconv.Conv, n *tsconv.Node) (core.Expr, bool) {
 		return core.Str(tsconv.Unquote(c.Text(n))), true
 	case "compound_literal_expression":
 		return c.Expr(c.F(n, "value")), true
+	case "initializer_list":
+		// { .a = 1, [2] = x }  -> map;  { 1, 2 } -> list
+		ks := c.Kids(n)
+		allPairs := len(ks) > 0
+		for _, k := range ks {
+			if k.Kind() != "initializer_pair" {
+				allPairs = false
+			}
+		}
+		if !allPairs {
+			// positional or mixed: keep the values
+			var items []core.Expr
+			for _, k := range ks {
+				if k.Kind() == "initializer_pair" {
+					items = append(items, c.Expr(c.F(k, "value")))
+				} else {
+					items = append(items, c.Expr(k))
+				}
+			}
+			return &core.List{Items: items}, true
+		}
+		m := &core.Map{}
+		for _, k := range ks {
+			if k.Kind() != "initializer_pair" {
+				m.Pairs = append(m.Pairs, core.Pair{K: &core.Opaque{}, V: c.Expr(k)})
+				continue
+			}
+			var key core.Expr = &core.Opaque{}
+			if d := c.F(k, "designator"); d != nil {
+				key = designator(c, d)
+			}
+			m.Pairs = append(m.Pairs, core.Pair{K: key, V: c.Expr(c.F(k, "value"))})
+		}
+		return m, true
+	case "initializer_pair":
+		return c.Expr(c.F(k0(c, n), "value")), true
+	case "field_designator", "subscript_designator", "subscript_range_designator":
+		return designator(c, n), true
 	case "comma_expression":
 		return &core.List{Items: []core.Expr{c.Expr(c.F(n, "left")), c.Expr(c.F(n, "right"))}}, true
 	}
 	return nil, false
+}
+
+func k0(c *tsconv.Conv, n *tsconv.Node) *tsconv.Node { return n }
+
+func designator(c *tsconv.Conv, d *tsconv.Node) core.Expr {
+	switch d.Kind() {
+	case "field_designator":
+		ks := c.Kids(d)
+		if len(ks) > 0 {
+			return core.Var(c.Text(ks[0]))
+		}
+	case "subscript_designator", "subscript_range_designator":
+		ks := c.Kids(d)
+		if len(ks) == 1 {
+			return c.Expr(ks[0])
+		}
+	}
+	return c.Expr(d)
 }

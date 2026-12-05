@@ -15,6 +15,7 @@ import (
 var Spec = &tsconv.Spec{
 	Name:     "cpp",
 	Language: grammar.Language,
+	Wrappers: append(tsconv.ClassWrappers("class", "void "+tsconv.SnippetFunc+"()"), tsconv.Wrapper{Prefix: "void " + tsconv.SnippetFunc + "() {\n", Suffix: "\n}\n"}),
 	Hooks:    tsconv.Hooks{Stmt: stmt, Expr: expr},
 	Prepare:  c.Prepare,
 }

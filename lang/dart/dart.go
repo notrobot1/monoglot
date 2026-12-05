@@ -14,6 +14,7 @@ import (
 var Spec = &tsconv.Spec{
 	Name:     "dart",
 	Language: grammar.Language,
+	Wrappers: tsconv.ClassWrappers("class", "void "+tsconv.SnippetFunc+"()"),
 	Hooks:    tsconv.Hooks{Stmt: stmt, Expr: expr, Params: params},
 }
 

@@ -14,6 +14,7 @@ import (
 var Spec = &tsconv.Spec{
 	Name:     "zig",
 	Language: grammar.Language,
+	Wrappers: []tsconv.Wrapper{{Prefix: "fn " + tsconv.SnippetFunc + "() void {\n", Suffix: "\n}\n"}},
 	Hooks:    tsconv.Hooks{Stmt: stmt, Expr: expr},
 	Ops:      map[string]string{"++": "+", "orelse": "??"},
 }
