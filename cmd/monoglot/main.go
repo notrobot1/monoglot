@@ -5,6 +5,7 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -25,6 +26,7 @@ func main() {
 	num := flag.Bool("numbered", false, "numbered placeholders (VAR_1, VAR_2, ...)")
 	tree := flag.Bool("tree", false, "print the raw syntax tree (tree-sitter languages)")
 	list := flag.Bool("list", false, "list supported languages")
+	toks := flag.Bool("tokens", false, "print the tokens of the pseudocode as a JSON array")
 	flag.Parse()
 
 	if *list {
@@ -100,6 +102,12 @@ func main() {
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "%s: %v\n", f, err)
 			code = 1
+			continue
+		}
+		if *toks {
+			enc := json.NewEncoder(os.Stdout)
+			enc.SetEscapeHTML(false)
+			enc.Encode(monoglot.Tokenize(out))
 			continue
 		}
 		if len(files) > 1 {

@@ -26,6 +26,7 @@ import (
 
 	"github.com/notrobot1/monoglot/core"
 	_ "github.com/notrobot1/monoglot/lang/all" // register every language
+	"github.com/notrobot1/monoglot/token"
 )
 
 // ErrUnknownLanguage is returned (wrapped) when the language of a file
@@ -100,3 +101,24 @@ func Detect(filename string) string {
 
 // Languages lists every supported language.
 func Languages() []string { return core.Languages() }
+
+// TokenOption configures Tokenize (see package token).
+type TokenOption = token.Option
+
+// Tokenize splits pseudocode into tokens for model training: keywords,
+// placeholders and punctuation are separate tokens, real names are split into
+// stemmed sub-words (loadUsers -> load user). See package token for options.
+func Tokenize(pseudo string, opts ...TokenOption) []string {
+	return token.Tokenize(pseudo, opts...)
+}
+
+// ConvertTokens converts src (language detected from filename) and returns
+// the tokens of the pseudocode with the default token options. Use Convert +
+// Tokenize to pass token options.
+func ConvertTokens(filename string, src []byte, opts ...Option) ([]string, error) {
+	out, err := Convert(filename, src, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return token.Tokenize(out), nil
+}

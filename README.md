@@ -142,6 +142,45 @@ m, _ := monoglot.Parse("a.rs", src)                  // IR (*core.Module), ес�
 
 Параметры можно передать и структурой: `monoglot.WithOptions(monoglot.Options{KeepVarNames: true})`.
 
+### Токенизация для обучения моделей
+
+`monoglot.Tokenize` (пакет `token`) превращает псевдокод в массив токенов:
+
+```go
+pseudo, _ := monoglot.Convert("users.py", src, monoglot.WithAllNames())
+tokens := monoglot.Tokenize(pseudo)
+// ["FUN" "load" "user" "ARG" "db" "ARG" "limit" "NEWLINE"
+//  "RETURN" "CALL" "db" "queri" "(" "limit" ")" "NEWLINE" "END" "NEWLINE"]
+
+tokens, err := monoglot.ConvertTokens("main.go", src) // Convert + Tokenize одной функцией
+```
+
+Правила:
+
+- Ключевые слова (`FUN`, `IF`, `VAR_INIT`, …), плейсхолдеры (`VAR_NAME`, `FUNC_1`, …),
+  `NUM`, `STR` и каждый оператор или знак (`(`, `)`, `=`, `,`, `.`, `==`, `=>`, …) —
+  отдельные токены.
+- Реальные имена (если псевдокод получен с `WithVarNames` и другими опциями)
+  делятся на подслова (`loadUsers`, `load_users`, `load-users` → `load` `users`;
+  `HTTPServer` → `http` `server`), приводятся к нижнему регистру и стеммятся
+  Snowball-стеммером ([kljensen/snowball](https://github.com/kljensen/snowball)):
+  английским для латиницы и русским для кириллицы. В итоге `users`/`user` → `user`,
+  `loading`/`loaded` → `load`, `телефоны`/`телефония` → `телефон`.
+- Конец каждой строки псевдокода — токен `NEWLINE` (граница оператора).
+- В строках с `QUERY` ключевыми словами считаются слова SQL; слово после `BLOCK` —
+  вид блока (`RESOURCE`, `SECTION`).
+
+Опции (`token.With…`): `WithoutStemming`, `WithoutSplitting` (имя одним токеном),
+`WithCase`, `WithoutNewlines`, `WithIndentTokens` (`INDENT`/`DEDENT`),
+`WithIdentMarkers` (подслова одного имени между `<ID>` и `</ID>`),
+`WithStringWords` (слова строковых литералов между `"`), `WithNumbers`
+(сохранять числа вместо `NUM`). Числа и строки попадают в токены только если
+псевдокод сделан с `WithLiterals`.
+
+Учтите: стемминг сливает близкие имена (`rows` и `row` дают один токен `row`), а
+реальное имя, совпадающее с ключевым словом псевдокода (переменная `END`),
+не отличить от ключевого слова.
+
 ### CLI
 
 ```bash
@@ -153,6 +192,7 @@ monoglot -names -literals *.py         # все имена и литералы
 monoglot -numbered lib.rs              # VAR_1, VAR_2, ...
 monoglot -lang sql < dump.sql          # язык явно, чтение из stdin
 monoglot -tree file.ex                 # сырое дерево tree-sitter (для отладки)
+monoglot -tokens -names main.go        # токены (JSON-массив) для обучения моделей
 monoglot -list                         # список языков
 ```
 
@@ -269,11 +309,15 @@ lang/<язык>/       регистрация языка и хуки, перек
 internal/grammars/ встроенные C-исходники грамматик, у которых нет рабочих Go-биндингов
 internal/textparse/ Pratt-парсер выражений для собственных парсеров (VB.NET, DM, Robot)
 internal/cfg/      общее отображение конфигурационных данных (JSON, YAML)
+token/             токенизатор псевдокода для обучения моделей
 cmd/monoglot/      CLI
 testdata/          одна и та же программа на каждом языке + эталонный вывод
 ```
 
 ### Как добавить язык
+
+Подробная инструкция с концепцией, справочником API, чек-листом файлов и
+известными подводными камнями лежит в [lang/README.md](lang/README.md). Кратко:
 
 1. Создайте `lang/<имя>/<имя>.go` с `tsconv.Spec` (грамматика + хуки) и
    вызовите `core.Register` в `init()`. Для формата без tree-sitter-грамматики

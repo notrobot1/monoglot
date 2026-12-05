@@ -6,6 +6,7 @@ require (
 	github.com/EmranMR/tree-sitter-blade v0.12.3
 	github.com/UserNobody14/tree-sitter-dart v0.0.0-20261018035034-0038280b774b
 	github.com/hubro/tree-sitter-robot v1.5.0
+	github.com/kljensen/snowball v0.10.0
 	github.com/r-lib/tree-sitter-r v1.3.0
 	github.com/tree-sitter-grammars/tree-sitter-hcl v1.2.0
 	github.com/tree-sitter-grammars/tree-sitter-kotlin v1.1.0

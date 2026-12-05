@@ -4,6 +4,8 @@ github.com/UserNobody14/tree-sitter-dart v0.0.0-20261018035034-0038280b774b h1:q
 github.com/UserNobody14/tree-sitter-dart v0.0.0-20261018035034-0038280b774b/go.mod h1:6zSIbyfHyxL/+XWRHElGLw+EUPYbDOyhDqIiAX6svrE=
 github.com/hubro/tree-sitter-robot v1.5.0 h1:tHHRnON8gSqzRMA68/hnckeERiOGB6/JleoLRau5ybQ=
 github.com/hubro/tree-sitter-robot v1.5.0/go.mod h1:eBQhHCMf4wlclEA1uHwFLNQ29BZ4DUgArrNwdGGkWVc=
+github.com/kljensen/snowball v0.10.0 h1:8qgaBLraSuUVHtGH5tJ+VdGpqgfcaE2WkswL/C3nVhY=
+github.com/kljensen/snowball v0.10.0/go.mod h1:bJcxtur1W5Qw4fVj9tk5W88zyRcGQQjqahFErdcDTHk=
 github.com/mattn/go-pointer v0.0.1 h1:n+XhsuGeVO6MEAp7xyEukFINEa+Quek5psIR/ylA6o0=
 github.com/mattn/go-pointer v0.0.1/go.mod h1:2zXcozF6qYGgmsG+SeTZz3oAbFLdD3OWqnUbNvJZAlc=
 github.com/r-lib/tree-sitter-r v1.3.0 h1:JxcUtfxRaq+hN/SbDCwwC9T5gG/DGNRmkea/Xq4m8NA=

@@ -54,3 +54,11 @@ func Example_numbered() {
 	//   RETURN CALL CALL_1(VAR_3)
 	// END
 }
+
+func ExampleTokenize() {
+	src := []byte("def load_users(db, limit):\n    return db.query(limit)\n")
+	pseudo, _ := monoglot.Convert("users.py", src, monoglot.WithAllNames())
+	fmt.Printf("%q\n", monoglot.Tokenize(pseudo))
+	// Output:
+	// ["FUN" "load" "user" "ARG" "db" "ARG" "limit" "NEWLINE" "RETURN" "CALL" "db" "queri" "(" "limit" ")" "NEWLINE" "END" "NEWLINE"]
+}
