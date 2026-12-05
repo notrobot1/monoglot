@@ -1,12 +1,12 @@
 # monoglot
 
-**monoglot** — Go-библиотека, которая переводит исходный код с 36 языков в один
+**monoglot** — Go-библиотека, которая переводит исходный код с 45 языков в один
 и тот же псевдокод. Код разбирается в настоящее синтаксическое дерево
 (tree-sitter или собственный парсер), сводится к маленькому общему IR и
 печатается одинаковыми ключевыми словами для всех языков.
 
-Одна и та же функция на Go, Python, C#, Dart, Julia, R, PHP, PowerShell, Apex и
-VB.NET даёт **побайтово одинаковый** результат (это проверяет тест
+Одна и та же функция на Go, Python, C#, C++, Java, Kotlin, JavaScript, TypeScript,
+Ruby, Swift, Lua, Dart, Julia, R, PHP, PowerShell, Apex и VB.NET даёт **побайтово одинаковый** результат (это проверяет тест
 `TestSameAcrossLanguages`):
 
 ```
@@ -179,7 +179,8 @@ monoglot -list                         # список языков
 | вывод шаблона (`{{ x }}`, `@x`, `world << x`) | `OUTPUT x` |
 | конфиги (JSON, YAML, Terraform, .sln, .dfm) | `VAR_INIT key = value`, `BLOCK kind … END` |
 | SQL | `QUERY SELECT … FROM … WHERE …` |
-| лямбда | `LAMBDA(x) => expr` или отдельный блок `LAMBDA ARG x … END` |
+| лямбда, блок Ruby, анонимный класс Java | `LAMBDA(x) => expr` или отдельный блок `LAMBDA ARG x … END` |
+| JSX `<li key={a}>{b}</li>` | `NEW li(a, b)` (как `createElement`) |
 
 Операторы нормализуются: `&&`/`and`/`AndAlso`/`.and.`/`-and` → `AND`,
 `===`/`=:=`/`-eq`/`.eq.` → `==`, `<>`/`~=`/`/=`/`=/=` → `!=`, конкатенация
@@ -196,6 +197,15 @@ monoglot -list                         # список языков
 | C | `lang/c` | .c .h .inc | tree-sitter-c (макросы EDK2/Win32 вроде `IN`, `OUT`, `EFIAPI` убираются перед разбором) |
 | C++ | `lang/cpp` | .cpp .cc .cxx .hpp .hh .ino .cu (+ `.h` с кодом C++) | tree-sitter-cpp |
 | Go | `lang/golang` | .go | tree-sitter-go |
+| Java | `lang/java` | .java | tree-sitter-java |
+| Kotlin | `lang/kotlin` | .kt .kts | tree-sitter-kotlin |
+| Scala | `lang/scala` | .scala .sc .sbt | tree-sitter-scala |
+| Swift | `lang/swift` | .swift | tree-sitter-swift |
+| JavaScript / JSX | `lang/javascript` | .js .mjs .cjs .jsx | tree-sitter-javascript |
+| TypeScript | `lang/typescript` | .ts .mts .cts | tree-sitter-typescript |
+| TSX | `lang/tsx` | .tsx | tree-sitter-typescript (tsx) |
+| Ruby | `lang/ruby` | .rb .rake .gemspec, Gemfile, Rakefile | tree-sitter-ruby |
+| Lua | `lang/lua` | .lua | tree-sitter-lua |
 | Python | `lang/python` | .py .pyw .pyi | tree-sitter-python |
 | Rust | `lang/rust` | .rs | tree-sitter-rust |
 | C# | `lang/csharp` | .cs .csx | tree-sitter-c-sharp |

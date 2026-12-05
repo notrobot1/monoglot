@@ -92,6 +92,7 @@ func TestSameAcrossLanguages(t *testing.T) {
 	for _, f := range []string{
 		"sample.go", "sample.py", "sample.cs", "sample.dart", "sample.jl", "sample.R",
 		"sample.php", "sample.ps1", "sample.cls", "sample.vb", "sample.cpp",
+		"sample.java", "sample.kt", "sample.js", "sample.ts", "sample.rb", "sample.swift", "sample.lua",
 	} {
 		out, err := monoglot.ConvertFile(filepath.Join("testdata", "samples", f))
 		if err != nil {

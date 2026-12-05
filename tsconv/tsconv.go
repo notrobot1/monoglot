@@ -421,6 +421,44 @@ func (c *Conv) Find2Stmts(n *Node) []*Node {
 	return out
 }
 
+// Find2Params returns the names of parameter-like children (class
+// parameters of a primary constructor, ...).
+func (c *Conv) Find2Params(n *Node) []string {
+	var out []string
+	var walk func(x *Node)
+	walk = func(x *Node) {
+		for _, ch := range c.Kids(x) {
+			if KindIs(ch.Kind(), "~parameter") && !KindIs(ch.Kind(), "~parameters", "~type_parameter") {
+				if nm := c.F(ch, "name"); nm != nil {
+					out = append(out, c.Text(nm))
+				} else if id := c.FirstIdentText(ch); id != "" {
+					out = append(out, id)
+				}
+				continue
+			}
+			walk(ch)
+		}
+	}
+	walk(n)
+	return out
+}
+
+// FindAllKind returns every descendant of kind (not descending into matches).
+func (c *Conv) FindAllKind(n *Node, kinds ...string) []*Node {
+	if n == nil {
+		return nil
+	}
+	var out []*Node
+	for _, ch := range c.Kids(n) {
+		if KindIs(ch.Kind(), kinds...) {
+			out = append(out, ch)
+			continue
+		}
+		out = append(out, c.FindAllKind(ch, kinds...)...)
+	}
+	return out
+}
+
 // HasToken reports whether n has a direct anonymous child with this text.
 func (c *Conv) HasToken(n *Node, tok string) bool {
 	for _, ch := range c.All(n) {
@@ -494,7 +532,7 @@ func Unquote(s string) string {
 var identKinds = []string{
 	"identifier", "$identifier", "name", "variable_name", "simple_identifier", "word",
 	"symbol", "variable", "var", "field_identifier", "property_identifier",
-	"shorthand_property_identifier", "sym_lit", "simple_name", "bareword",
+	"shorthand_property_identifier", "shorthand_property_identifier_pattern", "sym_lit", "simple_name", "bareword",
 	"identifier_name", "constant", "alias", "global_variable",
 	"instance_variable", "class_variable", "simple_variable_name", "special_variable_name",
 	"variable_reference", "type_identifier", "namespace_identifier",
@@ -944,6 +982,9 @@ func (c *Conv) ClassBody(n *Node) []core.Stmt {
 
 // Import converts an import-like node into Import statements.
 func (c *Conv) Import(n *Node) []core.Stmt {
+	if src := c.F(n, "source"); src != nil && KindIs(n.Kind(), "import_statement", "import_declaration", "export_statement") {
+		return []core.Stmt{&core.Import{Name: Unquote(c.Text(src))}}
+	}
 	var names []string
 	var visit func(x *Node)
 	visit = func(x *Node) {
@@ -1117,8 +1158,10 @@ func (c *Conv) For(n *Node) []core.Stmt {
 		}
 		if upd != nil {
 			body = append(body, c.ExprAsStmt(upd)...)
-			for _, more := range c.FAll(src, "update")[1:] {
-				body = append(body, c.ExprAsStmt(more)...)
+			if ups := c.FAll(src, "update"); len(ups) > 1 {
+				for _, more := range ups[1:] {
+					body = append(body, c.ExprAsStmt(more)...)
+				}
 			}
 		}
 		var ce core.Expr = core.Bool("true")
@@ -1204,7 +1247,7 @@ func (c *Conv) Switch(n *Node) core.Stmt {
 	}
 	for _, ch := range c.Kids(container) {
 		k := ch.Kind()
-		if !KindIs(k, "~case", "~arm", "~clause", "~section", "~when", "~default", "~branch", "~alternative", "~rule") {
+		if !KindIs(k, "~case", "~arm", "~clause", "~section", "~when", "~default", "~branch", "~alternative", "~rule", "~statement_group") {
 			if s.Subject == nil && ch != body {
 				s.Subject = c.Cond(ch)
 			}
@@ -1227,7 +1270,7 @@ func (c *Conv) Switch(n *Node) core.Stmt {
 			var rest []*Node
 			for _, x := range c.Kids(ch) {
 				if containsNode(vals, x) || KindIs(x.Kind(), "~label", "~pattern", "switch_label", "case_switch_label", "default_switch_label") {
-					if len(vals) == 0 && !strings.Contains(x.Kind(), "default") {
+					if len(vals) == 0 && !strings.Contains(x.Kind(), "default") && !strings.HasPrefix(strings.TrimSpace(c.Text(x)), "default") {
 						vals = append(vals, x)
 					}
 					continue
@@ -1472,6 +1515,10 @@ func (c *Conv) Params(n *Node) []string {
 		}
 		var nm string
 		if x := c.F(p, "name", "pattern", "identifier", "left", "declarator", "parameter"); x != nil {
+			if KindIs(x.Kind(), "object_pattern", "array_pattern", "tuple_pattern", "list_pattern", "destructuring_pattern", "struct_pattern") {
+				out = append(out, c.PatternNames(x)...)
+				continue
+			}
 			nm = c.DeclName(x)
 		} else {
 			nm = c.FirstIdentText(p)
@@ -2156,6 +2203,14 @@ func (c *Conv) New(n *Node) core.Expr {
 				continue
 			}
 			as = append(as, c.Expr(a))
+		}
+	}
+	// anonymous class body: new Listener() { void onX(...) {...} }
+	if cb := c.KidOf(n, "class_body", "anonymous_class_body"); cb != nil {
+		for _, m := range c.ClassBody(cb) {
+			if f, ok := m.(*core.Func); ok {
+				as = append(as, &core.Lambda{Params: f.Params, Body: f.Body})
+			}
 		}
 	}
 	name := ""
